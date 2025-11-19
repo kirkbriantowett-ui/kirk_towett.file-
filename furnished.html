@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html>
+    <head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maseno University | Judicial Attachment Portal</title>
+    <!-- 1. Load Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Use the Inter font family */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom styles for the app */
+        .app-container {
+            display: none; /* Hidden by default until user is logged in */
+        }
+        .view {
+            display: none; /* All role-specific views are hidden by default */
+        }
+        .loading-container {
+            display: flex;
+        }
+        /* Simple modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 500px;
+            border-radius: 0.5rem;
+        }
+    </style>
+   
+</head>
+    <body class="bg-gray-100 text-gray-800">
+        <div id="loading-container" class="fixed inset-0 z-50 flex h-screen w-screen flex-col items-center justify-center bg-white">
+        <svg class="h-12 w-12 animate-spin text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <p class="mt-4 text-lg font-medium text-gray-700">Loading Portal...</p>
+    </div>
+
+  
+    <div id="login-container" class="hidden min-h-screen items-center justify-center bg-gray-50 p-4">
+        <div class="w-full max-w-md space-y-8">
+            <div>
+                <!-- Logos -->
+                <div class="flex items-center justify-center space-x-4">
+                    <img class="h-16 w-auto" src="https://www.maseno.ac.ke/images/maseno_logo.png" alt="Maseno University Logo" onerror="this.src='https://placehold.co/100x100/003366/FFFFFF?text=MSU'; this.onerror=null;">
+                    <!-- Embedded SVG for Scales of Justice -->
+                    <svg class="h-12 w-12 text-gray-700" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/>
+                        <path d="M12.75 3.09v.01c-.52.2-1.01.44-1.5.72v-.01c-.52-.2-1.01-.44-1.5-.72C9.22 2.7 8.66 2.5 8 2.5c-1.66 0-3 1.34-3 3 0 .73.27 1.39.71 1.9l-1.42 1.42C3.52 7.96 3 6.8 3 5.5 3 2.96 4.96 1 7.5 1c1.14 0 2.18.42 3 1.1C11.32 1.42 12.36 1 13.5 1c2.54 0 4.5 1.96 4.5 4.5 0 1.3-.52 2.46-1.29 3.32l-1.42-1.42c.44-.51.71-1.17.71-1.9 0-1.66-1.34-3-3-3-.66 0-1.22.2-1.75.59zM21 12l-2.09-2.09c-.2-.2-.51-.2-.71 0l-.7.7c-.2.2-.2.51 0 .71L19.59 13H4.41l2.09-2.09c.2-.2.2-.51 0-.71l-.7-.7c-.2-.2-.51-.2-.71 0L3 12l-2 2v-4h22v4l-2-2zm-9 9.5c-1.3 0-2.46-.52-3.32-1.29l1.42-1.42c.51.44 1.17.71 1.9.71 1.66 0 3-1.34 3-3 0-.66-.2-1.22-.59-1.75v.01c.2.52.44 1.01.72 1.5v.01c.2-.52.44-1.01.72-1.5C16.3 15.2 16.5 14.66 16.5 14c0-1.66-1.34-3-3-3s-3 1.34-3 3c0 .73.27 1.39.71 1.9l-1.42 1.42C9.04 16.48 8.5 15.3 8.5 14c0-2.54 1.96-4.5 4.5-4.5s4.5 1.96 4.5 4.5c0 1.14-.42 2.18-1.1 3-0.7.8-1.74 1.22-2.9 1.22z"/>
+                    </svg>
+                </div>
+                <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
+                    Judicial Attachment Portal
+                </h2>
+            </div>
+
+            <!-- Error/Success Message Box -->
+            <div id="auth-message" class="hidden rounded-md p-4 text-center"></div>
+
+            <!-- Login / Sign Up Toggle -->
+            <div class="flex justify-center rounded-lg bg-gray-200 p-1">
+                <button id="show-login-btn" class="w-1/2 rounded-md bg-white py-2 px-4 text-sm font-medium text-blue-700 shadow">Sign In</button>
+                <button id="show-signup-btn" class="w-1/2 rounded-md py-2 px-4 text-sm font-medium text-gray-700">Sign Up</button>
+            </div>
+
+            <!-- Sign In Form -->
+            <form id="login-form" class="mt-8 space-y-6">
+                <div class="space-y-4 rounded-md shadow-sm">
+                    <div>
+                        <label for="login-email" class="sr-only">Email address</label>
+                        <input id="login-email" name="email" type="email" autocomplete="email" required class="relative block w-full appearance-none rounded-md border border-gray-300 px-3 py-3 text-gray-900 placeholder-gray-500 focus:z-10 focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm" placeholder="Email address">
+                    </div>
+                    <div>
+                        <label for="login-password" class="sr-only">Password</label>
+                        <input id="login-password" name="password" type="password" autocomplete="current-password" required class="relative block w-full appearance-none rounded-md border border-gray-300 px-3 py-3 text-gray-900 placeholder-gray-500 focus:z-10 focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm" placeholder="Password">
+                    </div>
+                </div>
+                <button type="submit" class="group relative flex w-full justify-center rounded-md border border-transparent bg-blue-600 py-3 px-4 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                    Sign In
+                </button>
+            </form>
+
+            <!-- Sign Up Form -->
+            <form id="signup-form" class="hidden mt-8 space-y-6">
+                <div class="space-y-4 rounded-md shadow-sm">
+                    <div>
+                        <label for="signup-name" class="sr-only">Full Name</label>
+                        <input id="signup-name" name="name" type="text" required class="relative block w-full appearance-none rounded-t-md border border-gray-300 px-3 py-3 text-gray-900 placeholder-gray-500 focus:z-10 focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm" placeholder="Full Name (e.g., Jane Omollo)">
+                    </div>
+                    <div>
+                        <label for="signup-email" class="sr-only">Email address</label>
+                        <input id="signup-email" name="email" type="email" autocomplete="email" required class="relative block w-full appearance-none border border-gray-300 px-3 py-3 text-gray-900 placeholder-gray-500 focus:z-10 focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm" placeholder="Email address (e.g.kirkbriantowett@gmail.com">
+                    </div>
+                    <div>
+                        <label for="signup-password" class="sr-only">Password</label>
+                        <input id="signup-password" name="password" type="password" autocomplete="new-password" required class="relative block w-full appearance-none border border-gray-300 px-3 py-3 text-gray-900 placeholder-gray-500 focus:z-10 focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm" placeholder="Password (min. 6 characters)">
+                    </div>
+                    <div>
+                        <label for="signup-code" class="sr-only">Role Code</label>
+                        <input id="signup-code" name="code" type="text" class="relative block w-full appearance-none rounded-b-md border border-gray-300 px-3 py-3 text-gray-900 placeholder-gray-500 focus:z-10 focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm" placeholder="Sign-up Code (optional, for Staff)">
+                        <p class="mt-1 text-xs text-gray-500">Students restricted. Staff enter your assigned code.</p>
+                    </div>
+                </div>
+                <button type="submit" class="group relative flex w-full justify-center rounded-md border border-transparent bg-green-600 py-3 px-4 text-sm font-medium text-white shadow-sm hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                    Create Account
+                </button>
+            </form>
+        </div>
+    </div>
+
+   
+    <div id="app-container" class="app-container">
+        <!-- Header Bar -->
+        <header class="bg-white shadow-md">
+            <nav class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div class="flex h-16 w-full items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <img class="h-12 w-auto" src="https://www.maseno.ac.ke/images/maseno_logo.png" alt="Maseno University Logo" onerror="this.src='https://placehold.co/100x40/003366/FFFFFF?text=MSU'; this.onerror=null;">
+                        <h1 class="text-xl font-bold text-gray-800">Judicial Attachment Portal</h1>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <span id="user-email-display" class="text-sm text-gray-600"></span>
+                        <button id="logout-button" class="rounded-md border border-red-500 bg-red-500 px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-red-600">
+                            Sign Out
+                        </button>
+                    </div>
+                </div>
+            </nav>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
+            
+            <!-- =======================================================
+            VIEW 1: STUDENT
+            This view is shown if the user's role is "student".
+            ======================================================== -->
+            <div id="student-view" class="view space-y-6">
+                <div class="rounded-lg bg-white p-6 shadow">
+                    <h2 class="text-2xl font-bold text-gray-900">My Attachment Application</h2>
+                    <p class="mt-1 text-gray-600">Select your top three preferred courts for attachment. You will receive a notification here once a lecturer has allocated your placement.</p>
+                </div>
+
+                <!-- Submission Status Box -->
+                <div id="student-status-container" class="space-y-4">
+                    <!-- This will be shown if the student has NOT submitted -->
+                    <div id="submission-form-container" class="rounded-lg bg-white p-6 shadow">
+                        <form id="student-submission-form" class="space-y-4">
+                            <div>
+                                <label for="choice-1" class="block text-sm font-medium text-gray-700">Choice 1:</label>
+                                <select id="choice-1" name="choice-1" required class="mt-1 block w-full rounded-md border-gray-300 py-2 px-3 shadow-sm focus:border-blue-500 focus:ring-blue-500"></select>
+                            </div>
+                            <div>
+                                <label for="choice-2" class="block text-sm font-medium text-gray-700">Choice 2:</label>
+                                <select id="choice-2" name="choice-2" required class="mt-1 block w-full rounded-md border-gray-300 py-2 px-3 shadow-sm focus:border-blue-500 focus:ring-blue-500"></select>
+                            </div>
+                            <div>
+                                <label for="choice-3" class="block text-sm font-medium text-gray-700">Choice 3:</label>
+                                <select id="choice-3" name="choice-3" required class="mt-1 block w-full rounded-md border-gray-300 py-2 px-3 shadow-sm focus:border-blue-500 focus:ring-blue-500"></select>
+                            </div>
+                            <div id="student-form-message" class="hidden rounded-md p-3 text-sm"></div>
+                            <button type="submit" class="flex w-full justify-center rounded-md border border-transparent bg-blue-600 py-2 px-4 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                                Submit Choices
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- This will be shown AFTER the student has submitted -->
+                    <div id="submission-status-display" class="hidden rounded-lg bg-white p-6 shadow">
+                        <h3 class="text-xl font-semibold text-gray-900">Your Submission Status</h3>
+                        
+                        <!-- Pending Status -->
+                        <div id="status-pending" class="hidden mt-4 rounded-md border border-yellow-300 bg-yellow-50 p-4">
+                            <div class="flex">
+                                <div class="flex-shrink-0">
+                                    <svg class="h-5 w-5 text-yellow-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm.707-10.293a1 1 0 00-1.414-1.414L9 9.586V7a1 1 0 10-2 0v3a1 1 0 001 1h3a1 1 0 100-2H9.414l.293-.293z" clip-rule="evenodd" />
+                                    </svg>
+                                </div>
+                                <div class="ml-3">
+                                    <h3 class="text-sm font-medium text-yellow-800">Status: Pending Review</h3>
+                                    <div class="mt-2 text-sm text-yellow-700">
+                                        <p>Your choices have been submitted and are awaiting review by a lecturer. Please check back later.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Allocated Status -->
+                        <div id="status-allocated" class="hidden mt-4 rounded-md border border-green-300 bg-green-50 p-4">
+                            <div class="flex">
+                                <div class="flex-shrink-0">
+                                    <svg class="h-5 w-5 text-green-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    </svg>
+                                </div>
+                                <div class="ml-3">
+                                    <h3 class="text-sm font-medium text-green-800">Status: Allocated!</h3>
+                                    <div class="mt-2 text-sm text-green-700">
+                                        <p class="font-semibold">You have been allocated to: <span id="allocated-court-display" class="font-bold"></span></p>
+                                        <div class="mt-3 rounded-md bg-gray-50 p-3 ring-1 ring-gray-200">
+                                            <p class="text-xs font-medium text-gray-600">Lecturer's Notes:</p>
+                                            <p id="teacher-notes-display" class="mt-1 text-gray-800"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-6 border-t border-gray-200 pt-6">
+                            <h4 class="text-md font-medium text-gray-800">Your Submitted Choices:</h4>
+                            <ul class="mt-2 list-decimal list-inside space-y-1 text-gray-600">
+                                <li id="display-choice-1"></li>
+                                <li id="display-choice-2"></li>
+                                <li id="display-choice-3"></li>
+                            </ul>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- =======================================================
+            VIEW 2: TEACHER
+            This view is shown if the user's role is "teacher".
+            ======================================================== -->
+            <div id="teacher-view" class="view space-y-6">
+                <div class="rounded-lg bg-white p-6 shadow">
+                    <h2 class="text-2xl font-bold text-gray-900">Student Submissions</h2>
+                    <p class="mt-1 text-gray-600">Review student attachment preferences and allocate their placements. Students will be notified automatically.</p>
+                </div>
+
+                <div class="overflow-hidden rounded-lg bg-white shadow">
+                    <div class="flex flex-col">
+                        <div class="-my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
+                            <div class="inline-block min-w-full py-2 align-middle sm:px-6 lg:px-8">
+                                <div class="overflow-hidden border-b border-gray-200">
+                                    <table class="min-w-full divide-y divide-gray-200">
+                                        <thead class="bg-gray-50">
+                                            <tr>
+                                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Student</th>
+                                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Choices</th>
+                                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Status</th>
+                                                <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="submissions-table-body" class="divide-y divide-gray-200 bg-white">
+                                            <!-- Rows will be injected here by JavaScript -->
+                                            <!-- Example of a row:
+                                            <tr>
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <div class="text-sm font-medium text-gray-900">BRIAN TOWETT</div>
+                                                    <div class="text-sm text-gray-500">kirkbriantowett@gmail.com</div>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                                    <ol class="list-decimal list-inside">
+                                                        <li>High Court - Kisumu</li>
+                                                        <li>Court of Appeal - Nairobi</li>
+                                                        <li>Magistrates Court - Maseno</li>
+                                                    </ol>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <span class="inline-flex rounded-full bg-yellow-100 px-2 text-xs font-semibold leading-5 text-yellow-800">
+                                                        Pending
+                                                    </span>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                                    <button class="text-blue-600 hover:text-blue-900">Allocate</button>
+                                                </td>
+                                            </tr>
+                                            -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- =======================================================
+            VIEW 3: ADMIN
+            This view is shown if the user's role is "admin".
+            ======================================================== -->
+            <div id="admin-view" class="view">
+                <div class="rounded-lg bg-white p-6 shadow">
+                    <h2 class="text-2xl font-bold text-gray-900">Administrator Panel</h2>
+                    <p class="mt-1 text-gray-600">Welcome, Admin. This panel is for managing user accounts (e.g., approving new 'teacher' roles) and updating the master list of available courts.</p>
+                    <div class="mt-6 rounded-md border border-blue-300 bg-blue-50 p-4">
+                        <p class="text-sm text-blue-800">This section is a placeholder to demonstrate the admin role. Full admin functionality would be built out here.</p>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+ 
+    <div id="allocation-modal" class="modal">
+        <div class="modal-content relative space-y-4">
+            <button id="close-modal-btn" class="absolute -top-2 -right-2 rounded-full bg-red-500 p-1 text-white shadow-lg hover:bg-red-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                </svg>
+            </button>
+            <h3 class="text-xl font-semibold">Allocate Placement</h3>
+            <p class="text-sm">For student: <span id="modal-student-email" class="font-medium"></span></p>
+            
+            <form id="allocation-form" class="space-y-4">
+                <!-- This hidden input stores which user we are allocating for -->
+                <input type="hidden" id="modal-student-id">
+                
+                <div>
+                    <p class="block text-sm font-medium text-gray-700">Student's Choices:</p>
+                    <ul class="mt-1 list-disc list-inside rounded-md bg-gray-50 p-3 text-gray-600">
+                        <li id="modal-choice-1"></li>
+                        <li id="modal-choice-2"></li>
+                        <li id="modal-choice-3"></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <label for="modal-allocated-court" class="block text-sm font-medium text-gray-700">Final Allocated Court:</label>
+                    <select id="modal-allocated-court" required class="mt-1 block w-full rounded-md border-gray-300 py-2 px-3 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                        <!-- Options will be populated from student's 3 choices -->
+                    </select>
+                </div>
+
+                <div>
+                    <label for="modal-teacher-notes" class="block text-sm font-medium text-gray-700">Notes for Student (e.g., contact person):</label>
+                    <textarea id="modal-teacher-notes" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" placeholder="e.g., Please report to the Chief Magistrate on [Date]..."></textarea>
+                </div>
+                
+                <div id="modal-form-message" class="hidden rounded-md p-3 text-sm"></div>
+
+                <button type="submit" class="flex w-full justify-center rounded-md border border-transparent bg-green-600 py-2 px-4 text-sm font-medium text-white shadow-sm hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                    Confirm Allocation
+                </button>
+            </form>
+        </div>
+    </div>
+
+ 
+    <script type="module">
+        // Import Firebase modules
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            onAuthStateChanged,
+            createUserWithEmailAndPassword,
+            signInWithEmailAndPassword,
+            signOut,
+            setPersistence,
+            browserSessionPersistence // Use session persistence
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            doc, 
+            getDoc, 
+            setDoc, 
+            addDoc,
+            updateDoc,
+            collection,
+            onSnapshot, // For real-time updates
+            query, 
+            where,
+            setLogLevel
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase Configuration ---
+        // This is a placeholder. You MUST get this from your Firebase project.
+        // 1. Go to https://firebase.google.com/
+        // 2. Create a new project.
+        // 3. Add a "Web App" (</>).
+        // 4. Copy the config object here.
+        
+        // This __firebase_config is provided by the environment
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+
+        // This __app_id is provided by the environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        // This __initial_auth_token is provided by the environment
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // Initialize Firebase
+        let app, auth, db;
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+            setLogLevel('Debug'); // Enable detailed logs for debugging
+            console.log("Firebase Initialized Successfully.");
+        } catch (e) {
+            console.error("Error initializing Firebase: ", e);
+            document.getElementById("loading-container").innerHTML = "Error loading app. Invalid Firebase config.";
+            return;
+        }
+        
+        // --- Secret Codes for Roles ---
+        const TEACHER_CODE = "0480173679518";
+        const ADMIN_CODE = "0480173679518882006";
+
+        // --- Master List of Courts ---
+        // This "contains all the courts" as you requested.
+        // For a real app, this list should be fetched from the 'admin-view' section in Firestore.
+        // But for this demo, we will hard-code it.
+        const allKenyaCourts = [
+            "Supreme Court - Nairobi",
+            "Court of Appeal - Nairobi",
+            "Court of Appeal - Kisumu",
+            "Court of Appeal - Malindi",
+            "Court of Appeal - Nyeri",
+            "High Court - Nairobi (Milimani)",
+            "High Court - Kisumu",
+            "High Court - Mombasa",
+            "High Court - Eldoret",
+            "High Court - Nakuru",
+            "High Court - Kakamega",
+            "High Court - Meru",
+            "High Court - Nyeri",
+            "High Court - Machakos",
+            "High Court - Garissa",
+            "High Court - Malindi",
+            "High Court - Bungoma",
+            "High Court - Busia",
+            "High Court - Kericho",
+            "High Court - Kisii",
+            "High Court - Kitale",
+            "Magistrates Court - Nairobi (Milimani)",
+            "Magistrates Court - Kisumu",
+            "Magistrates Court - Mombasa",
+            "Magistrates Court - Maseno",
+            "Magistrates Court - Winam",
+            "Kadhis' Court - Nairobi",
+            "Kadhis' Court - Kisumu",
+            "Environment and Land Court - Nairobi",
+            "Environment and Land Court - Kisumu",
+            "Employment and Labour Relations Court - Nairobi",
+            "Employment and Labour Relations Court - Kisumu",
+            "Small Claims Court - Nairobi",
+            "Tribunal - Rent Restriction",
+            "Tribunal - Political Parties Dispute"
+        ];
+        
+        // --- DOM Element References ---
+        const loadingContainer = document.getElementById("loading-container");
+        const loginContainer = document.getElementById("login-container");
+        const appContainer = document.getElementById("app-container");
+        
+        const showLoginBtn = document.getElementById("show-login-btn");
+        const showSignupBtn = document.getElementById("show-signup-btn");
+        const loginForm = document.getElementById("login-form");
+        const signupForm = document.getElementById("signup-form");
+        const authMessage = document.getElementById("auth-message");
+        
+        const userEmailDisplay = document.getElementById("user-email-display");
+        const logoutButton = document.getElementById("logout-button");
+
+        // Views
+        const studentView = document.getElementById("student-view");
+        const teacherView = document.getElementById("teacher-view");
+        const adminView = document.getElementById("admin-view");
+        
+        // Student View Elements
+        const studentFormContainer = document.getElementById("submission-form-container");
+        const studentStatusDisplay = document.getElementById("submission-status-display");
+        const studentForm = document.getElementById("student-submission-form");
+        const studentFormMessage = document.getElementById("student-form-message");
+        const choice1Select = document.getElementById("choice-1");
+        const choice2Select = document.getElementById("choice-2");
+        const choice3Select = document.getElementById("choice-3");
+        const statusPending = document.getElementById("status-pending");
+        const statusAllocated = document.getElementById("status-allocated");
+        const allocatedCourtDisplay = document.getElementById("allocated-court-display");
+        const teacherNotesDisplay = document.getElementById("teacher-notes-display");
+        const displayChoice1 = document.getElementById("display-choice-1");
+        const displayChoice2 = document.getElementById("display-choice-2");
+        const displayChoice3 = document.getElementById("display-choice-3");
+
+        // Teacher View Elements
+        const submissionsTableBody = document.getElementById("submissions-table-body");
+        
+        // Modal Elements
+        const modal = document.getElementById("allocation-modal");
+        const closeModalBtn = document.getElementById("close-modal-btn");
+        const allocationForm = document.getElementById("allocation-form");
+        const modalStudentEmail = document.getElementById("modal-student-email");
+        const modalStudentId = document.getElementById("modal-student-id");
+        const modalChoice1 = document.getElementById("modal-choice-1");
+        const modalChoice2 = document.getElementById("modal-choice-2");
+        const modalChoice3 = document.getElementById("modal-choice-3");
+        const modalAllocatedCourt = document.getElementById("modal-allocated-court");
+        const modalTeacherNotes = document.getElementById("modal-teacher-notes");
+        const modalFormMessage = document.getElementById("modal-form-message");
+
+        // --- Helper Functions ---
+        
+        /**
+         * Displays a message in the auth form.
+         * @param {string} message - The text to display.
+         * @param {boolean} isError - True for error (red), false for success (green).
+         */
+        function showAuthMessage(message, isError = true) {
+            authMessage.textContent = message;
+            authMessage.className = isError 
+                ? 'block rounded-md p-4 text-center text-sm bg-red-100 text-red-700' 
+                : 'block rounded-md p-4 text-center text-sm bg-green-100 text-green-700';
+            authMessage.style.display = 'block';
+        }
+        
+        /**
+         * Hides the auth message.
+         */
+        function hideAuthMessage() {
+            authMessage.style.display = 'none';
+        }
+        
+        /**
+         * Displays a message in a specific form (student or modal).
+         * @param {HTMLElement} element - The message element.
+         * @param {string} message - The text to display.
+         ** @param {boolean} isError - True for error (red), false for success (green).
+         */
+        function showFormMessage(element, message, isError = true) {
+            element.textContent = message;
+            element.className = isError 
+                ? 'block rounded-md p-3 text-sm bg-red-100 text-red-700' 
+                : 'block rounded-md p-3 text-sm bg-green-100 text-green-700';
+            element.style.display = 'block';
+        }
+
+        /**
+         * Populates the court selection dropdowns.
+         */
+        function populateCourtDropdowns() {
+            const selects = [choice1Select, choice2Select, choice3Select];
+            const defaultOption = document.createElement('option');
+            defaultOption.value = "";
+            defaultOption.textContent = "-- Select a Court --";
+            defaultOption.disabled = true;
+            defaultOption.selected = true;
+
+            selects.forEach(select => {
+                select.innerHTML = ''; // Clear existing options
+                select.appendChild(defaultOption.cloneNode(true));
+                allKenyaCourts.forEach(court => {
+                    const option = document.createElement('option');
+                    option.value = court;
+                    option.textContent = court;
+                    select.appendChild(option);
+                });
+            });
+        }
+        
+        // --- Authentication Listeners ---
+
+        // Toggle between Login and Sign Up forms
+        showLoginBtn.addEventListener('click', () => {
+            loginForm.style.display = 'block';
+            signupForm.style.display = 'none';
+            showLoginBtn.classList.add('bg-white', 'shadow', 'text-blue-700');
+            showLoginBtn.classList.remove('text-gray-700');
+            showSignupBtn.classList.add('text-gray-700');
+            showSignupBtn.classList.remove('bg-white', 'shadow', 'text-blue-700');
+            hideAuthMessage();
+        });
+
+        showSignupBtn.addEventListener('click', () => {
+            loginForm.style.display = 'none';
+            signupForm.style.display = 'block';
+            showSignupBtn.classList.add('bg-white', 'shadow', 'text-blue-700');
+            showSignupBtn.classList.remove('text-gray-700');
+            showLoginBtn.classList.add('text-gray-700');
+            showLoginBtn.classList.remove('bg-white', 'shadow', 'text-blue-700');
+            hideAuthMessage();
+        });
+
+        // Handle Sign Up
+        signupForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideAuthMessage();
+            const name = signupForm['signup-name'].value;
+            const email = signupForm['signup-email'].value;
+            const password = signupForm['signup-password'].value;
+            const code = signupForm['signup-code'].value;
+
+            let role = 'student'; // Default role
+            if (code === TEACHER_CODE) {
+                role = 'teacher';
+            } else if (code === ADMIN_CODE) {
+                role = 'admin';
+            }
+
+            try {
+                // 1. Create the user in Firebase Auth
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+
+                // 2. Create the user's profile document in Firestore
+                const userDocRef = doc(db, 'users', user.uid);
+                await setDoc(userDocRef, {
+                    name: name,
+                    email: email,
+                    role: role
+                });
+                
+                console.log('User created and profile saved.');
+                // `onAuthStateChanged` will handle showing the app
+                
+            } catch (error) {
+                console.error("Error signing up:", error);
+                showAuthMessage(error.message);
+            }
+        });
+
+        // Handle Login
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideAuthMessage();
+            const email = loginForm['login-email'].value;
+            const password = loginForm['login-password'].value;
+
+            try {
+                await setPersistence(auth, browserSessionPersistence);
+                await signInWithEmailAndPassword(auth, email, password);
+                // `onAuthStateChanged` will handle showing the app
+            } catch (error) {
+                console.error("Error signing in:", error);
+                showAuthMessage(error.message);
+            }
+        });
+
+        // Handle Logout
+        logoutButton.addEventListener('click', () => {
+            signOut(auth).catch(error => {
+                console.error("Error signing out:", error);
+            });
+        });
+
+        // --- Main Application Logic ---
+
+        // Listener for real-time student submission
+        let studentSubUnsubscribe = null; // To store the unsubscribe function
+        
+        /**
+         * Listens for changes to the *current student's* submission.
+         * This provides the real-time "message" you requested.
+         * @param {string} userId - The logged-in student's user ID.
+         */
+        function listenToStudentSubmission(userId) {
+            // Unsubscribe from any previous listener
+            if (studentSubUnsubscribe) {
+                studentSubUnsubscribe();
+            }
+
+            const subDocRef = doc(db, 'submissions', userId);
+            
+            studentSubUnsubscribe = onSnapshot(subDocRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    // Submission FOUND
+                    const data = docSnap.data();
+                    
+                    // Show the status display, hide the form
+                    studentFormContainer.style.display = 'none';
+                    studentStatusDisplay.style.display = 'block';
+
+                    // Populate the display with choices
+                    displayChoice1.textContent = data.choice1;
+                    displayChoice2.textContent = data.choice2;
+                    displayChoice3.textContent = data.choice3;
+
+                    // Check status
+                    if (data.status === 'allocated') {
+                        statusPending.style.display = 'none';
+                        statusAllocated.style.display = 'block';
+                        allocatedCourtDisplay.textContent = data.allocatedCourt;
+                        teacherNotesDisplay.textContent = data.teacherNotes || "No notes provided.";
+                    } else {
+                        // Status is 'pending'
+                        statusPending.style.display = 'block';
+                        statusAllocated.style.display = 'none';
+                    }
+
+                } else {
+                    // Submission NOT FOUND
+                    // Show the form, hide the status display
+                    studentFormContainer.style.display = 'block';
+                    studentStatusDisplay.style.display = 'none';
+                    populateCourtDropdowns(); // Populate form
+                }
+            }, (error) => {
+                console.error("Error listening to student submission:", error);
+                showFormMessage(studentFormMessage, "Error loading your submission data.");
+            });
+        }
+        
+        // Listener for real-time *all* submissions (for Teacher)
+        let allSubsUnsubscribe = null; // To store the unsubscribe function
+        
+        /**
+         * Listens for changes to the *entire submissions collection*.
+         */
+        function listenToAllSubmissions() {
+            if (allSubsUnsubscribe) {
+                allSubsUnsubscribe();
+            }
+            
+            const q = query(collection(db, 'submissions'));
+            
+            allSubsUnsubscribe = onSnapshot(q, (querySnapshot) => {
+                submissionsTableBody.innerHTML = ''; // Clear the table
+                if (querySnapshot.empty) {
+                    submissionsTableBody.innerHTML = '<tr><td colspan="4" class="px-6 py-4 text-center text-gray-500">No student submissions found.</td></tr>';
+                    return;
+                }
+                
+                querySnapshot.forEach(docSnap => {
+                    const submission = docSnap.data();
+                    const submissionId = docSnap.id; // This is the student's User ID
+                    
+                    const row = document.createElement('tr');
+                    
+                    let statusHtml = '';
+                    let actionHtml = '';
+                    
+                    if (submission.status === 'pending') {
+                        statusHtml = `<span class="inline-flex rounded-full bg-yellow-100 px-2 text-xs font-semibold leading-5 text-yellow-800">Pending</span>`;
+                        actionHtml = `<button class="allocate-btn text-blue-600 hover:text-blue-900" data-id="${submissionId}" data-email="${submission.studentEmail}">Allocate</button>`;
+                    } else {
+                        statusHtml = `<span class="inline-flex rounded-full bg-green-100 px-2 text-xs font-semibold leading-5 text-green-800">Allocated</span>`;
+                        actionHtml = `<span class="text-sm text-gray-500">${submission.allocatedCourt}</span>`;
+                    }
+                    
+                    row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm font-medium text-gray-900">${submission.studentName || 'N/A'}</div>
+                            <div class="text-sm text-gray-500">${submission.studentEmail}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            <ol class="list-decimal list-inside">
+                                <li>${submission.choice1}</li>
+                                <li>${submission.choice2}</li>
+                                <li>${submission.choice3}</li>
+                            </ol>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">${statusHtml}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">${actionHtml}</td>
+                    `;
+                    submissionsTableBody.appendChild(row);
+                });
+                
+            }, (error) => {
+                console.error("Error listening to all submissions:", error);
+                submissionsTableBody.innerHTML = '<tr><td colspan="4" class="px-6 py-4 text-center text-red-500">Error loading data.</td></tr>';
+            });
+        }
+        
+        /**
+         * Cleans up all real-time listeners.
+         */
+        function cleanupListeners() {
+            if (studentSubUnsubscribe) studentSubUnsubscribe();
+            if (allSubsUnsubscribe) allSubsUnsubscribe();
+            studentSubUnsubscribe = null;
+            allSubsUnsubscribe = null;
+        }
+
+        // --- STUDENT VIEW: Form Submission ---
+        studentForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const user = auth.currentUser;
+            if (!user) return;
+
+            const choice1 = studentForm['choice-1'].value;
+            const choice2 = studentForm['choice-2'].value;
+            const choice3 = studentForm['choice-3'].value;
+
+            if (choice1 === choice2 || choice1 === choice3 || choice2 === choice3) {
+                showFormMessage(studentFormMessage, "Please select three *different* courts.", true);
+                return;
+            }
+
+            const submission = {
+                studentEmail: user.email,
+                studentName: user.displayName || signupForm['signup-name'].value || 'Student', // Try to get name
+                studentId: user.uid,
+                choice1: choice1,
+                choice2: choice2,
+                choice3: choice3,
+                status: 'pending', // Initial status
+                submittedAt: new Date()
+            };
+
+            try {
+                // We use the user's UID as the document ID for their submission
+                // This makes it easy to find: /submissions/{userId}
+                const subDocRef = doc(db, 'submissions', user.uid);
+                await setDoc(subDocRef, submission);
+                
+                showFormMessage(studentFormMessage, "Submission successful! Awaiting review.", false);
+                // The onSnapshot listener will automatically hide the form and show the status.
+                
+            } catch (error) {
+                console.error("Error saving submission:", error);
+                showFormMessage(studentFormMessage, "Error saving submission: " + error.message, true);
+            }
+        });
+        
+        
+        // --- TEACHER VIEW: Modal Controls ---
+        
+        // Open modal
+        submissionsTableBody.addEventListener('click', async (e) => {
+            if (e.target.classList.contains('allocate-btn')) {
+                const studentId = e.target.dataset.id;
+                const studentEmail = e.target.dataset.email;
+
+                // Fetch the student's submission to get their choices
+                try {
+                    const subDocRef = doc(db, 'submissions', studentId);
+                    const docSnap = await getDoc(subDocRef);
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        
+                        // Populate modal fields
+                        modalStudentEmail.textContent = studentEmail;
+                        modalStudentId.value = studentId;
+                        modalChoice1.textContent = data.choice1;
+                        modalChoice2.textContent = data.choice2;
+                        modalChoice3.textContent = data.choice3;
+                        
+                        // Populate the dropdown with the student's 3 choices
+                        modalAllocatedCourt.innerHTML = '';
+                        [data.choice1, data.choice2, data.choice3].forEach(choice => {
+                            const option = document.createElement('option');
+                            option.value = choice;
+                            option.textContent = choice;
+                            modalAllocatedCourt.appendChild(option);
+                        });
+                        
+                        // Add "Other" option
+                        const otherOption = document.createElement('option');
+                        otherOption.value = "Other";
+                        otherOption.textContent = "Other (Specify in notes)";
+                        modalAllocatedCourt.appendChild(otherOption);
+
+                        // Clear old data
+                        modalTeacherNotes.value = '';
+                        modalFormMessage.style.display = 'none';
+                        
+                        // Show modal
+                        modal.style.display = 'block';
+                        
+                    } else {
+                        alert("Error: Could not find submission data.");
+                    }
+                } catch (error) {
+                    console.error("Error fetching submission for modal:", error);
+                    alert("Error: " + error.message);
+                }
+            }
+        });
+
+        // Close modal
+        closeModalBtn.addEventListener('click', () => {
+            modal.style.display = 'none';
+        });
+
+        // Handle allocation form submit
+        allocationForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const studentId = modalStudentId.value;
+            const allocatedCourt = modalAllocatedCourt.value;
+            const teacherNotes = modalTeacherNotes.value;
+
+            if (!studentId || !allocatedCourt) {
+                showFormMessage(modalFormMessage, "Missing data.", true);
+                return;
+            }
+            
+            try {
+                const subDocRef = doc(db, 'submissions', studentId);
+                await updateDoc(subDocRef, {
+                    status: 'allocated',
+                    allocatedCourt: allocatedCourt,
+                    teacherNotes: teacherNotes,
+                    allocatedAt: new Date(),
+                    allocatedBy: auth.currentUser.email // Track which teacher allocated
+                });
+                
+                showFormMessage(modalFormMessage, "Allocation successful! Student notified.", false);
+                // Close modal after a short delay
+                setTimeout(() => {
+                    modal.style.display = 'none';
+                }, 2000);
+
+                // The teacher's onSnapshot listener will update the table automatically.
+                // The student's onSnapshot listener will update their view automatically.
+                
+            } catch (error) {
+                console.error("Error updating submission:", error);
+                showFormMessage(modalFormMessage, "Error: " + error.message, true);
+            }
+        });
+
+ // --- STEP 6: PRIMARY AUTHENTICATION & APP CONTROLLER
+        // --- ======================================================= ---
+        
+        async function initializeAuth() {
+            try {
+                // Use the provided token if available, otherwise sign in anonymously
+                if (initialAuthToken) {
+                    console.log("Signing in with custom token...");
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    console.log("No custom token found, signing in anonymously for initial check...");
+                    // This is just to satisfy Firebase rules if needed, 
+                    // but our app logic will force login/signup anyway.
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Initial authentication error:", error);
+                // If auth fails, we still proceed to onAuthStateChanged, 
+                // which will likely show the login screen.
+            }
+        }
+        
+        onAuthStateChanged(auth, async (user) => {
+            // This function is the main controller for the entire app.
+            
+            cleanupListeners(); // Stop any active data listeners
+            
+            if (user && !user.isAnonymous) {
+                // --- USER IS LOGGED IN ---
+                console.log("User is logged in:", user.email);
+                
+                // 1. Get the user's role from Firestore
+                const userDocRef = doc(db, 'users', user.uid);
+                const userDocSnap = await getDoc(userDocRef);
+
+                if (userDocSnap.exists()) {
+                    const userData = userDocSnap.data();
+                    const userRole = userData.role;
+                    
+                    userEmailDisplay.textContent = user.email;
+
+                    // 2. Show the correct view based on role
+                    studentView.style.display = 'none';
+                    teacherView.style.display = 'none';
+                    adminView.style.display = 'none';
+
+                    if (userRole === 'student') {
+                        console.log("Role: Student");
+                        studentView.style.display = 'block';
+                        // Start real-time listener for this student's submission
+                        listenToStudentSubmission(user.uid);
+                        
+                    } else if (userRole === 'teacher') {
+                        console.log("Role: Teacher");
+                        teacherView.style.display = 'block';
+                        // Start real-time listener for ALL submissions
+                        listenToAllSubmissions();
+                        
+                    } else if (userRole === 'admin') {
+                        console.log("Role: Admin");
+                        adminView.style.display = 'block';
+                        // (No listeners needed for the admin placeholder)
+                        
+                    } else {
+                        // Role not found or invalid
+                        console.error("Unknown user role:", userRole);
+                        showAuthMessage("Your user account has an invalid role. Contact admin.", true);
+                        signOut(auth); // Log them out
+                    }
+                    
+                    // 3. Show the app, hide login, hide loading
+                    appContainer.style.display = 'block';
+                    loginContainer.style.display = 'none';
+                    loadingContainer.style.display = 'none';
+                    
+                } else {
+                    // User is authenticated but has no profile in Firestore. This is an error.
+                    console.error("User profile not found in Firestore for UID:", user.uid);
+                    showAuthMessage("Your user profile is missing. Please sign up again or contact admin.", true);
+                    signOut(auth); // Log them out
+                    loadingContainer.style.display = 'none';
+                    loginContainer.style.display = 'flex';
+                }
+                
+            } else {
+                // --- USER IS LOGGED OUT ---
+                console.log("User is logged out.");
+                
+                // Show login container, hide app, hide loading
+                loginContainer.style.display = 'flex';
+                appContainer.style.display = 'none';
+                loadingContainer.style.display = 'none';
+                
+                // Reset to login form view
+                showLoginBtn.click();
+            }
+        });
+
+        // Start the initial auth process
+        await initializeAuth();
+
+    </script>
+
+</body>
+</html>
+   
+  
+
+    </body>
+</html>

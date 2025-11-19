@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet" href="steptwo.html">
+    <link rel="stylesheet" href="stepthree.html">
+    <link rel="stylesheet" href="stepfour.html">
+    <link rel="stylesheet" href="stepfive.html">
+    <link rel="stylesheet" href="stepsix.html">
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maseno University | Judicial Attachment Portal</title>
+    <!-- 1. Load Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Use the Inter font family */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom styles for the app */
+        .app-container {
+            display: none; /* Hidden by default until user is logged in */
+        }
+        .view {
+            display: none; /* All role-specific views are hidden by default */
+        }
+        .loading-container {
+            display: flex;
+        }
+        /* Simple modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 500px;
+            border-radius: 0.5rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <!-- =================================================================
+    STEP 1: LOADING SPINNER
+    This is shown while Firebase initializes and checks for a logged-in user.
+    ================================================================== -->
+    <div id="loading-container" class="fixed inset-0 z-50 flex h-screen w-screen flex-col items-center justify-center bg-white">
+        <svg class="h-12 w-12 animate-spin text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <p class="mt-4 text-lg font-medium text-gray-700">Loading Portal...</p>
+    </div>

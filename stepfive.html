@@ -1,0 +1,568 @@
+ STEP 5: FIREBASE JAVASCRIPT SDKs
+    We import the necessary Firebase services.
+    ================================================================== -->
+    <script type="module">
+        // Import Firebase modules
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            onAuthStateChanged,
+            createUserWithEmailAndPassword,
+            signInWithEmailAndPassword,
+            signOut,
+            setPersistence,
+            browserSessionPersistence // Use session persistence
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            doc, 
+            getDoc, 
+            setDoc, 
+            addDoc,
+            updateDoc,
+            collection,
+            onSnapshot, // For real-time updates
+            query, 
+            where,
+            setLogLevel
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase Configuration ---
+        // This is a placeholder. You MUST get this from your Firebase project.
+        // 1. Go to https://firebase.google.com/
+        // 2. Create a new project.
+        // 3. Add a "Web App" (</>).
+        // 4. Copy the config object here.
+        
+        // This __firebase_config is provided by the environment
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+
+        // This __app_id is provided by the environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        // This __initial_auth_token is provided by the environment
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // Initialize Firebase
+        let app, auth, db;
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+            setLogLevel('Debug'); // Enable detailed logs for debugging
+            console.log("Firebase Initialized Successfully.");
+        } catch (e) {
+            console.error("Error initializing Firebase: ", e);
+            document.getElementById("loading-container").innerHTML = "Error loading app. Invalid Firebase config.";
+            return;
+        }
+        
+        // --- Secret Codes for Roles ---
+        const TEACHER_CODE = "TEACHER123";
+        const ADMIN_CODE = "ADMIN123";
+
+        // --- Master List of Courts ---
+        // This "contains all the courts" as you requested.
+        // For a real app, this list should be fetched from the 'admin-view' section in Firestore.
+        // But for this demo, we will hard-code it.
+        const allKenyaCourts = [
+            "Supreme Court - Nairobi",
+            "Court of Appeal - Nairobi",
+            "Court of Appeal - Kisumu",
+            "Court of Appeal - Malindi",
+            "Court of Appeal - Nyeri",
+            "High Court - Nairobi (Milimani)",
+            "High Court - Kisumu",
+            "High Court - Mombasa",
+            "High Court - Eldoret",
+            "High Court - Nakuru",
+            "High Court - Kakamega",
+            "High Court - Meru",
+            "High Court - Nyeri",
+            "High Court - Machakos",
+            "High Court - Garissa",
+            "High Court - Malindi",
+            "High Court - Bungoma",
+            "High Court - Busia",
+            "High Court - Kericho",
+            "High Court - Kisii",
+            "High Court - Kitale",
+            "Magistrates Court - Nairobi (Milimani)",
+            "Magistrates Court - Kisumu",
+            "Magistrates Court - Mombasa",
+            "Magistrates Court - Maseno",
+            "Magistrates Court - Winam",
+            "Kadhis' Court - Nairobi",
+            "Kadhis' Court - Kisumu",
+            "Environment and Land Court - Nairobi",
+            "Environment and Land Court - Kisumu",
+            "Employment and Labour Relations Court - Nairobi",
+            "Employment and Labour Relations Court - Kisumu",
+            "Small Claims Court - Nairobi",
+            "Tribunal - Rent Restriction",
+            "Tribunal - Political Parties Dispute"
+        ];
+        
+        // --- DOM Element References ---
+        const loadingContainer = document.getElementById("loading-container");
+        const loginContainer = document.getElementById("login-container");
+        const appContainer = document.getElementById("app-container");
+        
+        const showLoginBtn = document.getElementById("show-login-btn");
+        const showSignupBtn = document.getElementById("show-signup-btn");
+        const loginForm = document.getElementById("login-form");
+        const signupForm = document.getElementById("signup-form");
+        const authMessage = document.getElementById("auth-message");
+        
+        const userEmailDisplay = document.getElementById("user-email-display");
+        const logoutButton = document.getElementById("logout-button");
+
+        // Views
+        const studentView = document.getElementById("student-view");
+        const teacherView = document.getElementById("teacher-view");
+        const adminView = document.getElementById("admin-view");
+        
+        // Student View Elements
+        const studentFormContainer = document.getElementById("submission-form-container");
+        const studentStatusDisplay = document.getElementById("submission-status-display");
+        const studentForm = document.getElementById("student-submission-form");
+        const studentFormMessage = document.getElementById("student-form-message");
+        const choice1Select = document.getElementById("choice-1");
+        const choice2Select = document.getElementById("choice-2");
+        const choice3Select = document.getElementById("choice-3");
+        const statusPending = document.getElementById("status-pending");
+        const statusAllocated = document.getElementById("status-allocated");
+        const allocatedCourtDisplay = document.getElementById("allocated-court-display");
+        const teacherNotesDisplay = document.getElementById("teacher-notes-display");
+        const displayChoice1 = document.getElementById("display-choice-1");
+        const displayChoice2 = document.getElementById("display-choice-2");
+        const displayChoice3 = document.getElementById("display-choice-3");
+
+        // Teacher View Elements
+        const submissionsTableBody = document.getElementById("submissions-table-body");
+        
+        // Modal Elements
+        const modal = document.getElementById("allocation-modal");
+        const closeModalBtn = document.getElementById("close-modal-btn");
+        const allocationForm = document.getElementById("allocation-form");
+        const modalStudentEmail = document.getElementById("modal-student-email");
+        const modalStudentId = document.getElementById("modal-student-id");
+        const modalChoice1 = document.getElementById("modal-choice-1");
+        const modalChoice2 = document.getElementById("modal-choice-2");
+        const modalChoice3 = document.getElementById("modal-choice-3");
+        const modalAllocatedCourt = document.getElementById("modal-allocated-court");
+        const modalTeacherNotes = document.getElementById("modal-teacher-notes");
+        const modalFormMessage = document.getElementById("modal-form-message");
+
+        // --- Helper Functions ---
+        
+        /**
+         * Displays a message in the auth form.
+         * @param {string} message - The text to display.
+         * @param {boolean} isError - True for error (red), false for success (green).
+         */
+        function showAuthMessage(message, isError = true) {
+            authMessage.textContent = message;
+            authMessage.className = isError 
+                ? 'block rounded-md p-4 text-center text-sm bg-red-100 text-red-700' 
+                : 'block rounded-md p-4 text-center text-sm bg-green-100 text-green-700';
+            authMessage.style.display = 'block';
+        }
+        
+        /**
+         * Hides the auth message.
+         */
+        function hideAuthMessage() {
+            authMessage.style.display = 'none';
+        }
+        
+        /**
+         * Displays a message in a specific form (student or modal).
+         * @param {HTMLElement} element - The message element.
+         * @param {string} message - The text to display.
+         ** @param {boolean} isError - True for error (red), false for success (green).
+         */
+        function showFormMessage(element, message, isError = true) {
+            element.textContent = message;
+            element.className = isError 
+                ? 'block rounded-md p-3 text-sm bg-red-100 text-red-700' 
+                : 'block rounded-md p-3 text-sm bg-green-100 text-green-700';
+            element.style.display = 'block';
+        }
+
+        /**
+         * Populates the court selection dropdowns.
+         */
+        function populateCourtDropdowns() {
+            const selects = [choice1Select, choice2Select, choice3Select];
+            const defaultOption = document.createElement('option');
+            defaultOption.value = "";
+            defaultOption.textContent = "-- Select a Court --";
+            defaultOption.disabled = true;
+            defaultOption.selected = true;
+
+            selects.forEach(select => {
+                select.innerHTML = ''; // Clear existing options
+                select.appendChild(defaultOption.cloneNode(true));
+                allKenyaCourts.forEach(court => {
+                    const option = document.createElement('option');
+                    option.value = court;
+                    option.textContent = court;
+                    select.appendChild(option);
+                });
+            });
+        }
+        
+        // --- Authentication Listeners ---
+
+        // Toggle between Login and Sign Up forms
+        showLoginBtn.addEventListener('click', () => {
+            loginForm.style.display = 'block';
+            signupForm.style.display = 'none';
+            showLoginBtn.classList.add('bg-white', 'shadow', 'text-blue-700');
+            showLoginBtn.classList.remove('text-gray-700');
+            showSignupBtn.classList.add('text-gray-700');
+            showSignupBtn.classList.remove('bg-white', 'shadow', 'text-blue-700');
+            hideAuthMessage();
+        });
+
+        showSignupBtn.addEventListener('click', () => {
+            loginForm.style.display = 'none';
+            signupForm.style.display = 'block';
+            showSignupBtn.classList.add('bg-white', 'shadow', 'text-blue-700');
+            showSignupBtn.classList.remove('text-gray-700');
+            showLoginBtn.classList.add('text-gray-700');
+            showLoginBtn.classList.remove('bg-white', 'shadow', 'text-blue-700');
+            hideAuthMessage();
+        });
+
+        // Handle Sign Up
+        signupForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideAuthMessage();
+            const name = signupForm['signup-name'].value;
+            const email = signupForm['signup-email'].value;
+            const password = signupForm['signup-password'].value;
+            const code = signupForm['signup-code'].value;
+
+            let role = 'student'; // Default role
+            if (code === TEACHER_CODE) {
+                role = 'teacher';
+            } else if (code === ADMIN_CODE) {
+                role = 'admin';
+            }
+
+            try {
+                // 1. Create the user in Firebase Auth
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+
+                // 2. Create the user's profile document in Firestore
+                const userDocRef = doc(db, 'users', user.uid);
+                await setDoc(userDocRef, {
+                    name: name,
+                    email: email,
+                    role: role
+                });
+                
+                console.log('User created and profile saved.');
+                // `onAuthStateChanged` will handle showing the app
+                
+            } catch (error) {
+                console.error("Error signing up:", error);
+                showAuthMessage(error.message);
+            }
+        });
+
+        // Handle Login
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideAuthMessage();
+            const email = loginForm['login-email'].value;
+            const password = loginForm['login-password'].value;
+
+            try {
+                await setPersistence(auth, browserSessionPersistence);
+                await signInWithEmailAndPassword(auth, email, password);
+                // `onAuthStateChanged` will handle showing the app
+            } catch (error) {
+                console.error("Error signing in:", error);
+                showAuthMessage(error.message);
+            }
+        });
+
+        // Handle Logout
+        logoutButton.addEventListener('click', () => {
+            signOut(auth).catch(error => {
+                console.error("Error signing out:", error);
+            });
+        });
+
+        // --- Main Application Logic ---
+
+        // Listener for real-time student submission
+        let studentSubUnsubscribe = null; // To store the unsubscribe function
+        
+        /**
+         * Listens for changes to the *current student's* submission.
+         * This provides the real-time "message" you requested.
+         * @param {string} userId - The logged-in student's user ID.
+         */
+        function listenToStudentSubmission(userId) {
+            // Unsubscribe from any previous listener
+            if (studentSubUnsubscribe) {
+                studentSubUnsubscribe();
+            }
+
+            const subDocRef = doc(db, 'submissions', userId);
+            
+            studentSubUnsubscribe = onSnapshot(subDocRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    // Submission FOUND
+                    const data = docSnap.data();
+                    
+                    // Show the status display, hide the form
+                    studentFormContainer.style.display = 'none';
+                    studentStatusDisplay.style.display = 'block';
+
+                    // Populate the display with choices
+                    displayChoice1.textContent = data.choice1;
+                    displayChoice2.textContent = data.choice2;
+                    displayChoice3.textContent = data.choice3;
+
+                    // Check status
+                    if (data.status === 'allocated') {
+                        statusPending.style.display = 'none';
+                        statusAllocated.style.display = 'block';
+                        allocatedCourtDisplay.textContent = data.allocatedCourt;
+                        teacherNotesDisplay.textContent = data.teacherNotes || "No notes provided.";
+                    } else {
+                        // Status is 'pending'
+                        statusPending.style.display = 'block';
+                        statusAllocated.style.display = 'none';
+                    }
+
+                } else {
+                    // Submission NOT FOUND
+                    // Show the form, hide the status display
+                    studentFormContainer.style.display = 'block';
+                    studentStatusDisplay.style.display = 'none';
+                    populateCourtDropdowns(); // Populate form
+                }
+            }, (error) => {
+                console.error("Error listening to student submission:", error);
+                showFormMessage(studentFormMessage, "Error loading your submission data.");
+            });
+        }
+        
+        // Listener for real-time *all* submissions (for Teacher)
+        let allSubsUnsubscribe = null; // To store the unsubscribe function
+        
+        /**
+         * Listens for changes to the *entire submissions collection*.
+         */
+        function listenToAllSubmissions() {
+            if (allSubsUnsubscribe) {
+                allSubsUnsubscribe();
+            }
+            
+            const q = query(collection(db, 'submissions'));
+            
+            allSubsUnsubscribe = onSnapshot(q, (querySnapshot) => {
+                submissionsTableBody.innerHTML = ''; // Clear the table
+                if (querySnapshot.empty) {
+                    submissionsTableBody.innerHTML = '<tr><td colspan="4" class="px-6 py-4 text-center text-gray-500">No student submissions found.</td></tr>';
+                    return;
+                }
+                
+                querySnapshot.forEach(docSnap => {
+                    const submission = docSnap.data();
+                    const submissionId = docSnap.id; // This is the student's User ID
+                    
+                    const row = document.createElement('tr');
+                    
+                    let statusHtml = '';
+                    let actionHtml = '';
+                    
+                    if (submission.status === 'pending') {
+                        statusHtml = `<span class="inline-flex rounded-full bg-yellow-100 px-2 text-xs font-semibold leading-5 text-yellow-800">Pending</span>`;
+                        actionHtml = `<button class="allocate-btn text-blue-600 hover:text-blue-900" data-id="${submissionId}" data-email="${submission.studentEmail}">Allocate</button>`;
+                    } else {
+                        statusHtml = `<span class="inline-flex rounded-full bg-green-100 px-2 text-xs font-semibold leading-5 text-green-800">Allocated</span>`;
+                        actionHtml = `<span class="text-sm text-gray-500">${submission.allocatedCourt}</span>`;
+                    }
+                    
+                    row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm font-medium text-gray-900">${submission.studentName || 'N/A'}</div>
+                            <div class="text-sm text-gray-500">${submission.studentEmail}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            <ol class="list-decimal list-inside">
+                                <li>${submission.choice1}</li>
+                                <li>${submission.choice2}</li>
+                                <li>${submission.choice3}</li>
+                            </ol>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">${statusHtml}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">${actionHtml}</td>
+                    `;
+                    submissionsTableBody.appendChild(row);
+                });
+                
+            }, (error) => {
+                console.error("Error listening to all submissions:", error);
+                submissionsTableBody.innerHTML = '<tr><td colspan="4" class="px-6 py-4 text-center text-red-500">Error loading data.</td></tr>';
+            });
+        }
+        
+        /**
+         * Cleans up all real-time listeners.
+         */
+        function cleanupListeners() {
+            if (studentSubUnsubscribe) studentSubUnsubscribe();
+            if (allSubsUnsubscribe) allSubsUnsubscribe();
+            studentSubUnsubscribe = null;
+            allSubsUnsubscribe = null;
+        }
+
+        // --- STUDENT VIEW: Form Submission ---
+        studentForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const user = auth.currentUser;
+            if (!user) return;
+
+            const choice1 = studentForm['choice-1'].value;
+            const choice2 = studentForm['choice-2'].value;
+            const choice3 = studentForm['choice-3'].value;
+
+            if (choice1 === choice2 || choice1 === choice3 || choice2 === choice3) {
+                showFormMessage(studentFormMessage, "Please select three *different* courts.", true);
+                return;
+            }
+
+            const submission = {
+                studentEmail: user.email,
+                studentName: user.displayName || signupForm['signup-name'].value || 'Student', // Try to get name
+                studentId: user.uid,
+                choice1: choice1,
+                choice2: choice2,
+                choice3: choice3,
+                status: 'pending', // Initial status
+                submittedAt: new Date()
+            };
+
+            try {
+                // We use the user's UID as the document ID for their submission
+                // This makes it easy to find: /submissions/{userId}
+                const subDocRef = doc(db, 'submissions', user.uid);
+                await setDoc(subDocRef, submission);
+                
+                showFormMessage(studentFormMessage, "Submission successful! Awaiting review.", false);
+                // The onSnapshot listener will automatically hide the form and show the status.
+                
+            } catch (error) {
+                console.error("Error saving submission:", error);
+                showFormMessage(studentFormMessage, "Error saving submission: " + error.message, true);
+            }
+        });
+        
+        
+        // --- TEACHER VIEW: Modal Controls ---
+        
+        // Open modal
+        submissionsTableBody.addEventListener('click', async (e) => {
+            if (e.target.classList.contains('allocate-btn')) {
+                const studentId = e.target.dataset.id;
+                const studentEmail = e.target.dataset.email;
+
+                // Fetch the student's submission to get their choices
+                try {
+                    const subDocRef = doc(db, 'submissions', studentId);
+                    const docSnap = await getDoc(subDocRef);
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        
+                        // Populate modal fields
+                        modalStudentEmail.textContent = studentEmail;
+                        modalStudentId.value = studentId;
+                        modalChoice1.textContent = data.choice1;
+                        modalChoice2.textContent = data.choice2;
+                        modalChoice3.textContent = data.choice3;
+                        
+                        // Populate the dropdown with the student's 3 choices
+                        modalAllocatedCourt.innerHTML = '';
+                        [data.choice1, data.choice2, data.choice3].forEach(choice => {
+                            const option = document.createElement('option');
+                            option.value = choice;
+                            option.textContent = choice;
+                            modalAllocatedCourt.appendChild(option);
+                        });
+                        
+                        // Add "Other" option
+                        const otherOption = document.createElement('option');
+                        otherOption.value = "Other";
+                        otherOption.textContent = "Other (Specify in notes)";
+                        modalAllocatedCourt.appendChild(otherOption);
+
+                        // Clear old data
+                        modalTeacherNotes.value = '';
+                        modalFormMessage.style.display = 'none';
+                        
+                        // Show modal
+                        modal.style.display = 'block';
+                        
+                    } else {
+                        alert("Error: Could not find submission data.");
+                    }
+                } catch (error) {
+                    console.error("Error fetching submission for modal:", error);
+                    alert("Error: " + error.message);
+                }
+            }
+        });
+
+        // Close modal
+        closeModalBtn.addEventListener('click', () => {
+            modal.style.display = 'none';
+        });
+
+        // Handle allocation form submit
+        allocationForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const studentId = modalStudentId.value;
+            const allocatedCourt = modalAllocatedCourt.value;
+            const teacherNotes = modalTeacherNotes.value;
+
+            if (!studentId || !allocatedCourt) {
+                showFormMessage(modalFormMessage, "Missing data.", true);
+                return;
+            }
+            
+            try {
+                const subDocRef = doc(db, 'submissions', studentId);
+                await updateDoc(subDocRef, {
+                    status: 'allocated',
+                    allocatedCourt: allocatedCourt,
+                    teacherNotes: teacherNotes,
+                    allocatedAt: new Date(),
+                    allocatedBy: auth.currentUser.email // Track which teacher allocated
+                });
+                
+                showFormMessage(modalFormMessage, "Allocation successful! Student notified.", false);
+                // Close modal after a short delay
+                setTimeout(() => {
+                    modal.style.display = 'none';
+                }, 2000);
+
+                // The teacher's onSnapshot listener will update the table automatically.
+                // The student's onSnapshot listener will update their view automatically.
+                
+            } catch (error) {
+                console.error("Error updating submission:", error);
+                showFormMessage(modalFormMessage, "Error: " + error.message, true);
+            }
+        });
+
+
+   

@@ -1,0 +1,73 @@
+ STEP 2: LOGIN & SIGN UP CONTAINER
+    This is shown to all users who are not logged in.
+    ================================================================== -->
+    <div id="login-container" class="hidden min-h-screen items-center justify-center bg-gray-50 p-4">
+        <div class="w-full max-w-md space-y-8">
+            <div>
+                <!-- Logos -->
+                <div class="flex items-center justify-center space-x-4">
+                    <img class="h-16 w-auto" src="https://www.maseno.ac.ke/images/maseno_logo.png" alt="Maseno University Logo" onerror="this.src='https://placehold.co/100x100/003366/FFFFFF?text=MSU'; this.onerror=null;">
+                    <!-- Embedded SVG for Scales of Justice -->
+                    <svg class="h-12 w-12 text-gray-700" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/>
+                        <path d="M12.75 3.09v.01c-.52.2-1.01.44-1.5.72v-.01c-.52-.2-1.01-.44-1.5-.72C9.22 2.7 8.66 2.5 8 2.5c-1.66 0-3 1.34-3 3 0 .73.27 1.39.71 1.9l-1.42 1.42C3.52 7.96 3 6.8 3 5.5 3 2.96 4.96 1 7.5 1c1.14 0 2.18.42 3 1.1C11.32 1.42 12.36 1 13.5 1c2.54 0 4.5 1.96 4.5 4.5 0 1.3-.52 2.46-1.29 3.32l-1.42-1.42c.44-.51.71-1.17.71-1.9 0-1.66-1.34-3-3-3-.66 0-1.22.2-1.75.59zM21 12l-2.09-2.09c-.2-.2-.51-.2-.71 0l-.7.7c-.2.2-.2.51 0 .71L19.59 13H4.41l2.09-2.09c.2-.2.2-.51 0-.71l-.7-.7c-.2-.2-.51-.2-.71 0L3 12l-2 2v-4h22v4l-2-2zm-9 9.5c-1.3 0-2.46-.52-3.32-1.29l1.42-1.42c.51.44 1.17.71 1.9.71 1.66 0 3-1.34 3-3 0-.66-.2-1.22-.59-1.75v.01c.2.52.44 1.01.72 1.5v.01c.2-.52.44-1.01.72-1.5C16.3 15.2 16.5 14.66 16.5 14c0-1.66-1.34-3-3-3s-3 1.34-3 3c0 .73.27 1.39.71 1.9l-1.42 1.42C9.04 16.48 8.5 15.3 8.5 14c0-2.54 1.96-4.5 4.5-4.5s4.5 1.96 4.5 4.5c0 1.14-.42 2.18-1.1 3-0.7.8-1.74 1.22-2.9 1.22z"/>
+                    </svg>
+                </div>
+                <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
+                    Judicial Attachment Portal
+                </h2>
+            </div>
+
+            <!-- Error/Success Message Box -->
+            <div id="auth-message" class="hidden rounded-md p-4 text-center"></div>
+
+            <!-- Login / Sign Up Toggle -->
+            <div class="flex justify-center rounded-lg bg-gray-200 p-1">
+                <button id="show-login-btn" class="w-1/2 rounded-md bg-white py-2 px-4 text-sm font-medium text-blue-700 shadow">Sign In</button>
+                <button id="show-signup-btn" class="w-1/2 rounded-md py-2 px-4 text-sm font-medium text-gray-700">Sign Up</button>
+            </div>
+
+            <!-- Sign In Form -->
+            <form id="login-form" class="mt-8 space-y-6">
+                <div class="space-y-4 rounded-md shadow-sm">
+                    <div>
+                        <label for="login-email" class="sr-only">Email address</label>
+                        <input id="login-email" name="email" type="email" autocomplete="email" required class="relative block w-full appearance-none rounded-md border border-gray-300 px-3 py-3 text-gray-900 placeholder-gray-500 focus:z-10 focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm" placeholder="Email address">
+                    </div>
+                    <div>
+                        <label for="login-password" class="sr-only">Password</label>
+                        <input id="login-password" name="password" type="password" autocomplete="current-password" required class="relative block w-full appearance-none rounded-md border border-gray-300 px-3 py-3 text-gray-900 placeholder-gray-500 focus:z-10 focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm" placeholder="Password">
+                    </div>
+                </div>
+                <button type="submit" class="group relative flex w-full justify-center rounded-md border border-transparent bg-blue-600 py-3 px-4 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                    Sign In
+                </button>
+            </form>
+
+            <!-- Sign Up Form -->
+            <form id="signup-form" class="hidden mt-8 space-y-6">
+                <div class="space-y-4 rounded-md shadow-sm">
+                    <div>
+                        <label for="signup-name" class="sr-only">Full Name</label>
+                        <input id="signup-name" name="name" type="text" required class="relative block w-full appearance-none rounded-t-md border border-gray-300 px-3 py-3 text-gray-900 placeholder-gray-500 focus:z-10 focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm" placeholder="Full Name (e.g., Jane Omollo)">
+                    </div>
+                    <div>
+                        <label for="signup-email" class="sr-only">Email address</label>
+                        <input id="signup-email" name="email" type="email" autocomplete="email" required class="relative block w-full appearance-none border border-gray-300 px-3 py-3 text-gray-900 placeholder-gray-500 focus:z-10 focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm" placeholder="Email address (e.g.kirkbriantowett@gmail.com">
+                    </div>
+                    <div>
+                        <label for="signup-password" class="sr-only">Password</label>
+                        <input id="signup-password" name="password" type="password" autocomplete="new-password" required class="relative block w-full appearance-none border border-gray-300 px-3 py-3 text-gray-900 placeholder-gray-500 focus:z-10 focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm" placeholder="Password (min. 6 characters)">
+                    </div>
+                    <div>
+                        <label for="signup-code" class="sr-only">Role Code</label>
+                        <input id="signup-code" name="code" type="text" class="relative block w-full appearance-none rounded-b-md border border-gray-300 px-3 py-3 text-gray-900 placeholder-gray-500 focus:z-10 focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm" placeholder="Sign-up Code (optional, for Staff)">
+                        <p class="mt-1 text-xs text-gray-500">Students restricted. Staff enter your assigned code.</p>
+                    </div>
+                </div>
+                <button type="submit" class="group relative flex w-full justify-center rounded-md border border-transparent bg-green-600 py-3 px-4 text-sm font-medium text-white shadow-sm hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                    Create Account
+                </button>
+            </form>
+        </div>
+    </div>

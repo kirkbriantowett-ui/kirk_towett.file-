@@ -1,0 +1,105 @@
+ // --- STEP 6: PRIMARY AUTHENTICATION & APP CONTROLLER
+        // --- ======================================================= ---
+        
+        async function initializeAuth() {
+            try {
+                // Use the provided token if available, otherwise sign in anonymously
+                if (initialAuthToken) {
+                    console.log("Signing in with custom token...");
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    console.log("No custom token found, signing in anonymously for initial check...");
+                    // This is just to satisfy Firebase rules if needed, 
+                    // but our app logic will force login/signup anyway.
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Initial authentication error:", error);
+                // If auth fails, we still proceed to onAuthStateChanged, 
+                // which will likely show the login screen.
+            }
+        }
+        
+        onAuthStateChanged(auth, async (user) => {
+            // This function is the main controller for the entire app.
+            
+            cleanupListeners(); // Stop any active data listeners
+            
+            if (user && !user.isAnonymous) {
+                // --- USER IS LOGGED IN ---
+                console.log("User is logged in:", user.email);
+                
+                // 1. Get the user's role from Firestore
+                const userDocRef = doc(db, 'users', user.uid);
+                const userDocSnap = await getDoc(userDocRef);
+
+                if (userDocSnap.exists()) {
+                    const userData = userDocSnap.data();
+                    const userRole = userData.role;
+                    
+                    userEmailDisplay.textContent = user.email;
+
+                    // 2. Show the correct view based on role
+                    studentView.style.display = 'none';
+                    teacherView.style.display = 'none';
+                    adminView.style.display = 'none';
+
+                    if (userRole === 'student') {
+                        console.log("Role: Student");
+                        studentView.style.display = 'block';
+                        // Start real-time listener for this student's submission
+                        listenToStudentSubmission(user.uid);
+                        
+                    } else if (userRole === 'teacher') {
+                        console.log("Role: Teacher");
+                        teacherView.style.display = 'block';
+                        // Start real-time listener for ALL submissions
+                        listenToAllSubmissions();
+                        
+                    } else if (userRole === 'admin') {
+                        console.log("Role: Admin");
+                        adminView.style.display = 'block';
+                        // (No listeners needed for the admin placeholder)
+                        
+                    } else {
+                        // Role not found or invalid
+                        console.error("Unknown user role:", userRole);
+                        showAuthMessage("Your user account has an invalid role. Contact admin.", true);
+                        signOut(auth); // Log them out
+                    }
+                    
+                    // 3. Show the app, hide login, hide loading
+                    appContainer.style.display = 'block';
+                    loginContainer.style.display = 'none';
+                    loadingContainer.style.display = 'none';
+                    
+                } else {
+                    // User is authenticated but has no profile in Firestore. This is an error.
+                    console.error("User profile not found in Firestore for UID:", user.uid);
+                    showAuthMessage("Your user profile is missing. Please sign up again or contact admin.", true);
+                    signOut(auth); // Log them out
+                    loadingContainer.style.display = 'none';
+                    loginContainer.style.display = 'flex';
+                }
+                
+            } else {
+                // --- USER IS LOGGED OUT ---
+                console.log("User is logged out.");
+                
+                // Show login container, hide app, hide loading
+                loginContainer.style.display = 'flex';
+                appContainer.style.display = 'none';
+                loadingContainer.style.display = 'none';
+                
+                // Reset to login form view
+                showLoginBtn.click();
+            }
+        });
+
+        // Start the initial auth process
+        await initializeAuth();
+
+    </script>
+
+</body>
+</html>
